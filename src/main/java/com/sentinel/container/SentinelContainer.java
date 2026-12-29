@@ -36,6 +36,24 @@ public class SentinelContainer {
 
         return componentType.cast(instance);
     }
+    public <T> T getComponent(
+            Class<T> componentType,
+            SecurityLevel requiredSecurity,
+            PerformanceLevel requiredPerformance) {
+
+        Objects.requireNonNull(componentType, "Component type cannot be null");
+        Objects.requireNonNull(requiredSecurity, "Security level cannot be null");
+        Objects.requireNonNull(requiredPerformance, "Performance level cannot be null");
+
+        Object instance = resolve(
+                componentType,
+                requiredSecurity,
+                requiredPerformance,
+                new LinkedHashSet<>()
+        );
+
+        return componentType.cast(instance);
+    }
 
     private Object resolve(
             Class<?> dependencyType,

@@ -1,3 +1,4 @@
+
 package com.sentinel.container;
 
 import com.sentinel.annotations.SentinelCapability;
@@ -18,6 +19,14 @@ public class NfrSelector {
             SecurityLevel requiredSecurity,
             PerformanceLevel requiredPerformance) {
 
+        System.out.println("\n[SENTINEL] Starting NFR selection");
+        System.out.println("[SENTINEL] Requested interface: "
+                + dependencyType.getSimpleName());
+        System.out.println("[SENTINEL] Required security: "
+                + requiredSecurity);
+        System.out.println("[SENTINEL] Required performance: "
+                + requiredPerformance);
+
         if (candidates == null || candidates.isEmpty()) {
             throw new ConfigurationException(
                     "No implementation candidates found for: "
@@ -26,20 +35,50 @@ public class NfrSelector {
 
         List<Class<?>> eligible = new ArrayList<>();
 
+        System.out.println("\n[SENTINEL] Evaluating candidates:");
+
         for (Class<?> candidate : candidates) {
+
             SentinelCapability capability =
                     candidate.getAnnotation(SentinelCapability.class);
 
-            // Components without an explicit capability use conservative defaults.
             SecurityLevel security = capability == null
                     ? SecurityLevel.LOW : capability.security();
 
             PerformanceLevel performance = capability == null
                     ? PerformanceLevel.MEDIUM : capability.performance();
 
-            if (security.ordinal() >= requiredSecurity.ordinal()
-                    && performance.ordinal() >= requiredPerformance.ordinal()) {
+            boolean securitySatisfied =
+                    security.ordinal() >= requiredSecurity.ordinal();
+
+            boolean performanceSatisfied =
+                    performance.ordinal() >= requiredPerformance.ordinal();
+
+            System.out.println("\n  Component: "
+                    + candidate.getSimpleName());
+
+            System.out.println("  Security capability: " + security);
+            System.out.println("  Performance capability: " + performance);
+
+            if (securitySatisfied && performanceSatisfied) {
+
                 eligible.add(candidate);
+
+                System.out.println("  Result: ELIGIBLE");
+
+            } else {
+
+                System.out.println("  Result: REJECTED");
+
+                if (!securitySatisfied) {
+                    System.out.println(
+                            "  Reason: Security requirement not satisfied.");
+                }
+
+                if (!performanceSatisfied) {
+                    System.out.println(
+                            "  Reason: Performance requirement not satisfied.");
+                }
             }
         }
 
@@ -50,14 +89,15 @@ public class NfrSelector {
                             + " and performance=" + requiredPerformance);
         }
 
-        // An explicitly marked primary implementation wins among eligible candidates.
+        // An explicitly marked primary implementation wins
+        // among eligible candidates.
         List<Class<?>> primaryCandidates = eligible.stream()
                 .filter(candidate ->
                         candidate.isAnnotationPresent(SentinelPrimary.class))
                 .toList();
 
         if (primaryCandidates.size() == 1) {
-            return primaryCandidates.get(0);
+            return reportSelection(primaryCandidates.get(0));
         }
 
         if (primaryCandidates.size() > 1) {
@@ -86,12 +126,21 @@ public class NfrSelector {
                 .toList();
 
         if (highestPriorityCandidates.size() == 1) {
-            return highestPriorityCandidates.get(0);
+            return reportSelection(highestPriorityCandidates.get(0));
         }
 
         throw new ConfigurationException(
                 "Ambiguous implementations for " + dependencyType.getName()
                         + ". Multiple eligible candidates have priority "
                         + highestPriority);
+    }
+
+    private Class<?> reportSelection(Class<?> selected) {
+
+        System.out.println("\n[SENTINEL] Selection completed.");
+        System.out.println("[SENTINEL] Selected implementation: "
+                + selected.getSimpleName());
+
+        return selected;
     }
 }
