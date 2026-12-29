@@ -1,0 +1,47 @@
+
+@startuml
+title SENTINEL - Personal Data Protection System
+
+skinparam componentStyle uml
+skinparam packageStyle rectangle
+
+package "Personal Data Protection Application" {
+    component "DataProtectionAgent" as Agent
+    interface "DataProcessor" as ProcessorInterface
+
+    component "StandardDataProcessor" as Standard
+    component "PrivateDataProcessor" as Private
+
+    Agent ..> ProcessorInterface : requires
+    Standard - ProcessorInterface : implements
+    Private - ProcessorInterface : implements
+}
+
+package "SENTINEL IoC Container" {
+    component "SentinelContainer" as Container
+    component "ComponentRegistry" as Registry
+    component "ReflectionEngine" as Reflection
+    component "NfrSelector" as Selector
+
+    Container --> Registry : discovers components
+    Container --> Reflection : creates instances
+    Container --> Selector : selects implementation
+}
+
+Container ..> Agent : creates and injects
+Container ..> Standard : manages
+Container ..> Private : manages
+
+note right of Selector
+  Requirement:
+  Security = HIGH
+  Performance = MEDIUM
+
+  Selected:
+  PrivateDataProcessor
+
+  Function:
+  Masks personal information
+end note
+
+@enduml

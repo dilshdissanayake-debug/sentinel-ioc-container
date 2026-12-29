@@ -1,0 +1,44 @@
+
+@startuml
+title SENTINEL - Secure AI Tool Gateway
+
+skinparam componentStyle uml
+skinparam packageStyle rectangle
+
+package "Secure AI Tool Gateway" {
+    component "AI Agent" as Agent
+    interface "ToolService" as ToolInterface
+
+    component "StandardToolService" as Standard
+    component "SecureToolService" as Secure
+
+    Agent ..> ToolInterface : requires
+    Standard - ToolInterface : implements
+    Secure - ToolInterface : implements
+}
+
+package "SENTINEL IoC Container" {
+    component "SentinelContainer" as Container
+    component "ComponentRegistry" as Registry
+    component "ReflectionEngine" as Reflection
+    component "NfrSelector" as Selector
+
+    Container --> Registry : discovers components
+    Container --> Reflection : creates instances
+    Container --> Selector : selects implementation
+}
+
+Container ..> Agent : creates and injects
+Container ..> Standard : manages
+Container ..> Secure : manages
+
+note right of Selector
+  Requirement:
+  Security = HIGH
+  Performance = MEDIUM
+
+  Selected:
+  SecureToolService
+end note
+
+@enduml
